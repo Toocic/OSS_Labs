@@ -1,9 +1,13 @@
 #include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include <iomanip>
 #include <iostream>
 #include <fstream>
 #include <string>
 #include <vector>
+#include <algorithm>
 
 #include "DiskInfo.h"
 
@@ -109,6 +113,7 @@ std::vector<PartitionInfo> get_physical_disk_partitions(fs::path sys_path) {
       
       disk_partitions.push_back({
         partition_path,
+        mount_point,
         total_space,
         free_space
       });
@@ -179,18 +184,192 @@ std::vector<PhysicalDiskInfo> get_physical_disks_info() {
   return pdi;
 }
 
-int main(int argc, char* argv[]) {
-  std::vector<PhysicalDiskInfo> pdi = get_physical_disks_info();
-
-  for (const auto& disk : pdi) {
-    std::cout << "Vendor: " << disk.vendor << "\n"
-      << "Model: " << disk.model << "\n"
-      << "Path: " << disk.path << "\n"
-      << "Type: " << disk.type << "\n"
-      << "SN: " << disk.serial_number << "\n"
-      << "Total space: " << disk.total_space / (1024 * 1024 * 1024) << " GB \n"
-      << "Free space (mounted): " << disk.free_space / (1024 * 1024 * 1024) << " GB \n"
-      << "Is removable: " << disk.is_removable << "\n\n\n";
+bool eject_removable_disk(int disk_number, std::vector<PhysicalDiskInfo> pdi) {
+  if (disk_number > pdi.size() || disk_number < 0) {
+    std::cerr << "Disk number is greater than discs count or less/equal zero";
+    return false;
   }
+  
+  for (const auto& part : pdi[disk_number].partitions) {
+    if (!part.mount_point.empty()) {
+      std::cout << "Unmount: " + part.path;
+      std::string command = "udisksctl unmount -b " + part.path;
+      int partition_remove_result = std::system(command.c_str());
+      if (partition_remove_result == 0)
+        std::cout << "Partition " + part.path + " successfuly unmounted" << "\n";
+      else {
+        std::cerr << "Error while unmounting partition " + part.path +
+        ". Error code: " + std::to_string(partition_remove_result) << "\n";
+        return false;
+      }      
+    }
+  } 
+  std::string command = "udisksctl power-off -b " + pdi[disk_number].path;
+  int result = std::system(command.c_str());
+  if (result == 0) {
+    std::cout << "Disk " + pdi[disk_number].path + " successfuly unmounted" << "\n";
+    return true;
+  } else {
+    std::cerr << "Error while power-off disk " + pdi[disk_number].path +
+      ". Error code: " + std::to_string(result) << "\n";
+    return false;
+  }
+}
+
+void print_disks(const std::vector<PhysicalDiskInfo>& disks)
+{
+    const std::vector<std::string> headers = {
+      "#",
+      "Vendor",
+      "Model",
+      "Path",
+      "Type",
+      "Serial",
+      "Total",
+      "Free (mounted)",
+      "Is removable"
+    };
+
+    std::vector<size_t> widths(headers.size());
+
+    for (size_t i = 0; i < headers.size(); ++i)
+      widths[i] = headers[i].length();
+
+    for (const auto& disk : disks) {
+      widths[0] = 4;
+      widths[1] = std::max(widths[1], disk.vendor.length());
+      widths[2] = std::max(widths[2], disk.model.length());
+      widths[3] = std::max(widths[3], disk.path.length());
+      widths[4] = std::max(widths[4], disk.type.length());
+      widths[5] = std::max(widths[5], disk.serial_number.length());
+      widths[6] = std::max(widths[6], format_bytes(disk.total_space).length());
+      widths[7] = std::max(widths[7], format_bytes(disk.free_space).length());
+      widths[8] = 13;
+    }
+
+    for (size_t i = 0; i < headers.size(); ++i) {
+      std::cout
+        << std::left
+        << std::setw(widths[i] + 2)
+        << headers[i];
+    }
+
+    std::cout << '\n';
+
+    size_t total_width = 0;
+
+    for (size_t width : widths)
+        total_width += width + 2;
+
+    std::cout << std::string(total_width, '-') << '\n';
+
+    for (int i = 0; i < disks.size(); ++i) {
+      std::cout
+        << std::left
+        << std::setw(widths[0] + 2) << i
+        << std::setw(widths[1] + 2) << disks[i].vendor
+        << std::setw(widths[2] + 2) << disks[i].model
+        << std::setw(widths[3] + 2) << disks[i].path
+        << std::setw(widths[4] + 2) << disks[i].type
+        << std::setw(widths[5] + 2) << disks[i].serial_number
+        << std::setw(widths[6] + 2) << format_bytes(disks[i].total_space)
+        << std::setw(widths[7] + 2) << format_bytes(disks[i].free_space)
+        << std::setw(widths[8] + 2)
+        << (disks[i].is_removable ? "Yes" : "No")
+        << '\n';
+    }
+}
+
+int print_partitions(std::vector<PhysicalDiskInfo> disks, int disk_number) {
+  if (disk_number > disks.size() || disk_number < 0) { 
+    std::cerr << "Disk number greater that discs count or less/equal zero";
+    return 1;
+  }
+  const std::vector<std::string> headers = {
+    "#",
+    "Path",
+    "Total",
+    "Free",
+    "Mount point",
+  };
+
+  std::vector<size_t> widths(headers.size());
+
+  for (size_t i = 0; i < headers.size(); ++i)
+    widths[i] = headers[i].length();
+
+  std::vector<PartitionInfo> partitions = disks[disk_number].partitions;
+
+  for (const auto& part : partitions) {
+    widths[0] = 4;
+    widths[1] = std::max(widths[1], part.path.length());
+    widths[2] = std::max(widths[2], format_bytes(part.total_space).length());
+    widths[3] = std::max(widths[3], format_bytes(part.free_space).length());
+    widths[4] = std::max(widths[4], part.mount_point.length());
+  }
+
+  for (size_t i = 0; i < headers.size(); ++i) {
+    std::cout
+      << std::left
+      << std::setw(widths[i] + 2)
+      << headers[i];
+  }
+
+  std::cout << '\n';
+
+  size_t total_width = 0;
+
+  for (size_t width : widths)
+      total_width += width + 2;
+
+  std::cout << std::string(total_width, '-') << '\n';
+
+  for (int i = 0; i < partitions.size(); ++i) {
+    std::cout
+      << std::left
+      << std::setw(widths[0] + 2) << i
+      << std::setw(widths[1] + 2) << partitions[i].path
+      << std::setw(widths[2] + 2) << format_bytes(partitions[i].total_space)
+      << std::setw(widths[3] + 2) << format_bytes(partitions[i].free_space)
+      << std::setw(widths[4] + 2) << partitions[i].mount_point
+      << '\n';
+  }
+  return 0;
+}
+
+void print_help(char* argv[]) {
+  std::cout << "Usage: " << argv[0] << " [OPTIONS]" << "\n\n"
+    << "-h --help                      Print help" << "\n"
+    << "-l --list                      List available disks" << "\n"
+    << "-p --partitions [DISK_NUMBER]  List of partitions provided disk" << "\n";
+}
+
+int main(int argc, char* argv[]) {
+  std::vector<PhysicalDiskInfo> disks = get_physical_disks_info();
+
+  if (argc < 2 || argc > 3) {
+    print_help(argv);
+    return 0;
+  }
+  
+  if (std::strcmp(argv[1], "-h") == 0  
+      || std::strcmp(argv[1], "--help") == 0) {
+    print_help(argv);
+    return 0;
+  }
+  
+  if (std::strcmp(argv[1], "-l") == 0 
+      || std::strcmp(argv[1], "--list") == 0) {
+    print_disks(disks);
+    return 0;
+  }
+
+  if (std::strcmp(argv[1], "-p") == 0 
+      || std::strcmp(argv[1], "--partitions")) {
+    int disk_number = std::stoi(argv[2]);
+    print_partitions(disks, disk_number);
+    return 0;
+  }
+
   return 0;
 }
