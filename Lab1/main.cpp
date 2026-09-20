@@ -184,9 +184,14 @@ std::vector<PhysicalDiskInfo> get_physical_disks_info() {
   return pdi;
 }
 
-bool eject_removable_disk(int disk_number, std::vector<PhysicalDiskInfo> pdi) {
+bool eject_removable_disk(std::vector<PhysicalDiskInfo> pdi, int disk_number) {
   if (disk_number > pdi.size() || disk_number < 0) {
     std::cerr << "Disk number is greater than discs count or less/equal zero";
+    return false;
+  }
+
+  if (!pdi[disk_number].is_removable) {
+    std::cerr << "Disk is not removable" << "\n";
     return false;
   }
   
@@ -341,7 +346,8 @@ void print_help(char* argv[]) {
   std::cout << "Usage: " << argv[0] << " [OPTIONS]" << "\n\n"
     << "-h --help                      Print help" << "\n"
     << "-l --list                      List available disks" << "\n"
-    << "-p --partitions [DISK_NUMBER]  List of partitions provided disk" << "\n";
+    << "-p --partitions [DISK_NUMBER]  List of partitions provided disk" << "\n"
+    << "-e --eject      [DISK_NUMBER]  Eject selected disk" << "\n";
 }
 
 int main(int argc, char* argv[]) {
@@ -365,11 +371,17 @@ int main(int argc, char* argv[]) {
   }
 
   if (std::strcmp(argv[1], "-p") == 0 
-      || std::strcmp(argv[1], "--partitions")) {
+      || std::strcmp(argv[1], "--partitions") == 0) {
     int disk_number = std::stoi(argv[2]);
     print_partitions(disks, disk_number);
     return 0;
   }
 
+  if (std::strcmp(argv[1], "-e") == 0 
+      || std::strcmp(argv[1], "--eject") == 0) {
+    int disk_number = std::stoi(argv[2]);
+    eject_removable_disk(disks, disk_number);
+    return 0;
+  }
   return 0;
 }
