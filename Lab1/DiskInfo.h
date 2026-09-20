@@ -1,6 +1,7 @@
 #ifndef DISKINFO_H
 #define DISKINFO_H
 
+#include <cstdint>
 #include <string>
 #include <filesystem>
 #include <map>
@@ -18,21 +19,21 @@ enum class DiskType {
   Unknown
 };
 
-struct VolumeInfo {
+struct PartitionInfo {
   std::string volume_path;
-  double total_space;
-  double free_space;
+  uintmax_t total_space;
+  uintmax_t free_space;
 };
 
 struct PhysicalDiskInfo {
   std::string vendor;
   std::string model;
-  std::string disk_path;
-  std::string disk_type;
+  std::string path;
+  std::string type;
   std::string serial_number;
-  std::vector<VolumeInfo> volumes;
-  double total_space;
-  double free_space;
+  std::vector<PartitionInfo> partitions;
+  uintmax_t total_space;
+  uintmax_t free_space;
   bool is_removable;
 };
 
