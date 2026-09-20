@@ -20,7 +20,8 @@ enum class DiskType {
 };
 
 struct PartitionInfo {
-  std::string volume_path;
+  std::string path;
+  std::string mount_point;
   uintmax_t total_space;
   uintmax_t free_space;
 };
