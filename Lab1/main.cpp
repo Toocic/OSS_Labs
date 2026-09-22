@@ -1,8 +1,3 @@
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <iomanip>
-#include <iostream>
 
 #include "DiskInfo.h"
 
