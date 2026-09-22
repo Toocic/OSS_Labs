@@ -1,15 +1,22 @@
-#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <iomanip>
 #include <iostream>
-#include <fstream>
-#include <string>
-#include <vector>
-#include <algorithm>
 
 #include "DiskInfo.h"
+
+std::string get_fs_type(const std::string& device_name) {
+  std::ifstream mounts("/proc/self/mounts");
+  std::string device, mount_point, fs_type, options, dump, pass;
+
+  while (mounts >> device >> mount_point >> fs_type >> options >> dump >> pass) {
+      if (device == device_name) {
+          return fs_type;
+      }
+  }
+  return "Unknown";
+}
 
 std::string format_bytes(uintmax_t bytes) {
   const char* units[] = {"B", "KB", "MB", "GB", "TB", "PB"};
@@ -102,6 +109,7 @@ std::vector<PartitionInfo> get_physical_disk_partitions(fs::path sys_path) {
       fs::path mount_point = get_partition_mount_point(partition_path);
       
       std::string partition_size;
+      std::string fs_type = get_fs_type(partition_path);
       std::getline(std::ifstream(entry.path() / "size"), partition_size);
 
       uintmax_t total_space = static_cast<uintmax_t>(std::stoll(partition_size)) * 512;
@@ -114,6 +122,7 @@ std::vector<PartitionInfo> get_physical_disk_partitions(fs::path sys_path) {
       disk_partitions.push_back({
         partition_path,
         mount_point,
+        fs_type,
         total_space,
         free_space
       });
@@ -197,7 +206,7 @@ bool eject_removable_disk(std::vector<PhysicalDiskInfo> pdi, int disk_number) {
   
   for (const auto& part : pdi[disk_number].partitions) {
     if (!part.mount_point.empty()) {
-      std::cout << "Unmount: " + part.path;
+      std::cout << "Unmount: " + part.path << "\n";
       std::string command = "udisksctl unmount -b " + part.path;
       int partition_remove_result = std::system(command.c_str());
       if (partition_remove_result == 0)
@@ -293,6 +302,7 @@ int print_partitions(std::vector<PhysicalDiskInfo> disks, int disk_number) {
   const std::vector<std::string> headers = {
     "#",
     "Path",
+    "FS type",
     "Total",
     "Free",
     "Mount point",
@@ -307,10 +317,11 @@ int print_partitions(std::vector<PhysicalDiskInfo> disks, int disk_number) {
 
   for (const auto& part : partitions) {
     widths[0] = 4;
-    widths[1] = std::max(widths[1], part.path.length());
-    widths[2] = std::max(widths[2], format_bytes(part.total_space).length());
-    widths[3] = std::max(widths[3], format_bytes(part.free_space).length());
-    widths[4] = std::max(widths[4], part.mount_point.length());
+    widths[1] = std::max(widths[1], part.path.length()); 
+    widths[2] = std::max(widths[2], part.fs_type.length());
+    widths[3] = std::max(widths[3], format_bytes(part.total_space).length());
+    widths[4] = std::max(widths[4], format_bytes(part.free_space).length());
+    widths[5] = std::max(widths[5], part.mount_point.length());
   }
 
   for (size_t i = 0; i < headers.size(); ++i) {
@@ -334,9 +345,10 @@ int print_partitions(std::vector<PhysicalDiskInfo> disks, int disk_number) {
       << std::left
       << std::setw(widths[0] + 2) << i
       << std::setw(widths[1] + 2) << partitions[i].path
-      << std::setw(widths[2] + 2) << format_bytes(partitions[i].total_space)
-      << std::setw(widths[3] + 2) << format_bytes(partitions[i].free_space)
-      << std::setw(widths[4] + 2) << partitions[i].mount_point
+      << std::setw(widths[2] + 2) << partitions[i].fs_type
+      << std::setw(widths[3] + 2) << format_bytes(partitions[i].total_space)
+      << std::setw(widths[4] + 2) << format_bytes(partitions[i].free_space)
+      << std::setw(widths[5] + 2) << partitions[i].mount_point
       << '\n';
   }
   return 0;
