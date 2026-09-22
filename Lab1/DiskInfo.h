@@ -1,11 +1,14 @@
 #ifndef DISKINFO_H
 #define DISKINFO_H
 
-#include <cstdint>
+#include <cstdlib> //stoll
+#include <cstring> //strcmp
+#include <iomanip> //std::setprecision
+#include <iostream>
+#include <cstdint> //uintmax_t
 #include <string>
-#include <filesystem>
-#include <map>
-#include <fstream>
+#include <filesystem> //fs::path
+#include <fstream> //std::ifstream
 #include <vector>
 
 namespace fs = std::filesystem;
