@@ -13,15 +13,6 @@
 
 namespace fs = std::filesystem;
 
-enum class DiskType {
-  Sata,
-  Usb,
-  Nvme,
-  VirtIO,
-  eMMC,
-  Unknown
-};
-
 struct PartitionInfo {
   std::string path;
   std::string mount_point;
