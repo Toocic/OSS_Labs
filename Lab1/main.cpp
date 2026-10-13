@@ -50,6 +50,9 @@ std::string get_physical_disks_type(fs::path sys_path) {
         is_rotational = false;
   }
   
+  if (sys_path.string().find("sr") != std::string::npos) 
+    return "DVD";
+  
   std::string disk_full_path = fs::canonical(sys_path).string();
 
   if (!disk_full_path.empty()) {
@@ -195,9 +198,22 @@ bool eject_removable_disk(std::vector<PhysicalDiskInfo> pdi, int disk_number) {
   }
 
   if (!pdi[disk_number].is_removable) {
-    std::cerr << "Disk is not removable" << "\n";
+    std::cerr << "Disk is not removable \n";
     return false;
   }
+  
+  if (std::strcmp(pdi[disk_number].type.c_str(), "DVD") == 0) {
+    int result = std::system("eject");
+    if (result == 0) {
+      std::cout << "DVD successfuly ejected! \n";
+      return true;
+    }
+    else {
+      std::cerr << "Error while ejecting DVD. Error code: " << result << "\n";
+      return false;
+    }
+  }
+      
   
   for (const auto& part : pdi[disk_number].partitions) {
     if (!part.mount_point.empty()) {
