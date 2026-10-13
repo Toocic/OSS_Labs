@@ -90,7 +90,7 @@ std::string get_partition_mount_point(fs::path partition_path) {
         
         if (iss >> dev >> mount_point) {
             if (dev == partition_path) {
-                return mount_point; 
+                return mount_point;
             }
         }
     }
