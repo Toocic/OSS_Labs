@@ -1,5 +1,6 @@
 
 #include "DiskInfo.h"
+#include <string>
 
 std::string get_fs_type(const std::string& device_name) {
   std::ifstream mounts("/proc/self/mounts");
@@ -50,9 +51,14 @@ std::string get_physical_disks_type(fs::path sys_path) {
         is_rotational = false;
   }
   
+<<<<<<< HEAD
   if (sys_path.string().find("sr") != std::string::npos) 
     return "DVD";
   
+=======
+  if (sys_path.string().find("sr") != std::string::npos) return "DVD";
+
+>>>>>>> main
   std::string disk_full_path = fs::canonical(sys_path).string();
 
   if (!disk_full_path.empty()) {
@@ -200,6 +206,19 @@ bool eject_removable_disk(std::vector<PhysicalDiskInfo> pdi, int disk_number) {
   if (!pdi[disk_number].is_removable) {
     std::cerr << "Disk is not removable \n";
     return false;
+  }
+
+  if (pdi[disk_number].path.find("/sr") != std::string::npos) {
+    std::string command = "eject";
+    int eject_result = std::system(command.c_str());
+    if (eject_result == 0) {
+      std::cout << "DVD " << pdi[disk_number].path << " successfuly ejected";
+      return true;
+    } else {
+      std::cerr << "Error while ejecting DVD " << pdi[disk_number].path
+        << ". Error code: " << std::to_string(eject_result) << "\n";
+      return false;
+    }
   }
   
   if (std::strcmp(pdi[disk_number].type.c_str(), "DVD") == 0) {
