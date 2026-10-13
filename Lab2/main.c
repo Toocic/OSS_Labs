@@ -83,7 +83,6 @@ void printHelp(char* argv[]) {
 }
 
 int parseArgs(int argc, char* argv[], char** input, char** oldSub, char** newSub) {
-  // if (argc < 2 || argc > 4) printHelp(argv);
   if (argc == 2 && strcmp(argv[0], "/?")) printHelp(argv);
   if (argc == 7) {
     for (int i = 0; i < argc; i++) {
