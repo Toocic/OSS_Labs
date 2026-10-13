@@ -1,19 +1,25 @@
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h> //malloc
 #include <string.h>
 
 char *replace(char* before, char* oldSub, char* newSub);
-void printHelp();
+void printHelp(char* argv[]);
+int parseArgs(int argc, char* argv[], char** input, char** oldSub, char** newSub);
 
 int main(int argc, char* argv[]) {
-  char string[] = "Hate the sinlove the sinner";
-  
-  char* result = replace(string, "sin", "a");
+  char* input;
+  char* oldSub;
+  char* newSub;
 
-  printf("before: %s\n", string);
-  printf("after: %s\n", result);
+  if (parseArgs(argc, argv, &input, &oldSub, &newSub) == 0) {
+    char* result = replace(input, oldSub, newSub);
 
-  free(result);
+    printf("Input string: %s \n", input);
+    printf("Result string: %s \n", result);
+
+    free(result);
+  }
 
   return 0;
 }
@@ -64,4 +70,39 @@ char* replace(char* before, char* oldSub, char* newSub) {
 
   after[j] = '\0';
   return after;
+}
+
+void printHelp(char* argv[]) {
+  printf("%s\n", argv[0]);
+  printf("Tool to replace all occurences of a specific substring in a string with another substring\n");
+  printf("Author: Polyanskiy R.D. BI-31\n\n");
+  printf("Usage: %s /s <input> /o <old> /n <new> \n\n", argv[0]);
+  printf("/?           Print this help and exit\n");
+  printf("/s <STR>     Input string\n");
+  printf("/o <STR>     Old substring\n");
+  printf("/n <STR>     New substring\n");
+}
+
+int parseArgs(int argc, char* argv[], char** input, char** oldSub, char** newSub) {
+  // if (argc < 2 || argc > 4) printHelp(argv);
+  if (argc == 2 && strcmp(argv[0], "/?")) printHelp(argv);
+  if (argc == 7) {
+    for (int i = 0; i < argc; i++) {
+      if (strcmp(argv[i], "/s") == 0) {
+        if (i + 1 >= argc) return 1;
+        *input = argv[++i];
+      }
+      else if (strcmp(argv[i], "/o") == 0) {
+        if (i + 1 >= argc) return 1;
+        *oldSub = argv[++i];
+      }
+      else if (strcmp(argv[i], "/n") == 0) {
+        if (i + 1 >= argc) return 1;
+        *newSub = argv[++i];
+      }
+    }
+    return 0;
+  }
+  printHelp(argv);
+  return 1;
 }
