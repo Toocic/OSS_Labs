@@ -27,11 +27,12 @@ char* replace(char* before, char* oldSub, char* newSub) {
   int oldLen = strlen(oldSub); 
   int newLen = strlen(newSub);
   int beforeLen = strlen(before);
-
+  
   char* after;
+  char* allowed = "!@#$%^&*()+-\"№;:?* ,.\n\r";
 
   if (oldLen == newLen)
-    // +1 cuz ''
+    // +1 cuz '\0'
     after = malloc((beforeLen + 1) * sizeof(char));
   else {
     int occurences = 0;
@@ -39,33 +40,37 @@ char* replace(char* before, char* oldSub, char* newSub) {
     while (i < beforeLen) {
       // search string
       if (strstr(&before[i], oldSub) == &before[i]) {
-        occurences++;
         i += oldLen;
+        if (before[i] == '\0' && strchr(allowed, before[i]) != NULL)
+          occurences++;
       } else i++; 
     }
 
     int subDiff = newLen - oldLen;
     int afterLen = beforeLen + occurences * subDiff;
-    
+
     after = malloc((afterLen + 1) * sizeof(char));
   }
   
   int i = 0;
   int j = 0;
 
-  while (i < strlen(before)) {
+  while (i < beforeLen) {
     if (strstr(&before[i], oldSub) == &before[i]) {
-      // cp a new word to allocated string
-      strcpy(&after[j], newSub);
-      i += oldLen;
-      j += newLen;
+        i += oldLen;
+        char next = before[i];
+
+        if (next == '\0' || strchr(allowed, next) != NULL) {
+            strcpy(&after[j], newSub);
+            j += newLen;
+        } else {
+            strcpy(&after[j], &before[i]);
+            j += oldLen;
+        }
     } else {
-      // else paste symbol from before in allocated string
-      after[j] = before[i];
-      i++;
-      j++;
+        after[j++] = before[i++];
     }
-  }
+} 
 
   after[j] = '\0';
   return after;
@@ -83,7 +88,7 @@ void printHelp(char* argv[]) {
 }
 
 int parseArgs(int argc, char* argv[], char** input, char** oldSub, char** newSub) {
-  if (argc == 2 && strcmp(argv[0], "/?")) printHelp(argv);
+  if (argc == 2 && strcmp(argv[0], "/?") == 0) printHelp(argv);
   if (argc == 7) {
     for (int i = 0; i < argc; i++) {
       if (strcmp(argv[i], "/s") == 0) {
