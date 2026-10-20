@@ -57,15 +57,14 @@ char* replace(char* before, char* oldSub, char* newSub) {
 
   while (i < beforeLen) {
     if (strstr(&before[i], oldSub) == &before[i]) {
-        char next = before[i + oldLen];
+        i += oldLen;
+        char next = before[i];
 
         if (next == '\0' || strchr(allowed, next) != NULL) {
             strcpy(&after[j], newSub);
-            i += oldLen;
             j += newLen;
         } else {
             strcpy(&after[j], &before[i]);
-            i += oldLen;
             j += oldLen;
         }
     } else {
