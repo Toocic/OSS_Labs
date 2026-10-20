@@ -29,7 +29,7 @@ char* replace(char* before, char* oldSub, char* newSub) {
   int beforeLen = strlen(before);
   
   char* after;
-  char* allowed = "!@#$%^&*()+-\"№;:?* ,.\n\r";
+  char* allowed = "!@#$%^&*()+\"№;:?* ,.\n\r";
 
   if (oldLen == newLen)
     // +1 cuz '\0'
@@ -41,7 +41,7 @@ char* replace(char* before, char* oldSub, char* newSub) {
       // search string
       if (strstr(&before[i], oldSub) == &before[i]) {
         i += oldLen;
-        if (before[i] == '\0' && strchr(allowed, before[i]) != NULL)
+        if (before[i] == '\0' || strchr(allowed, before[i]) != NULL)
           occurences++;
       } else i++; 
     }
@@ -57,19 +57,15 @@ char* replace(char* before, char* oldSub, char* newSub) {
 
   while (i < beforeLen) {
     if (strstr(&before[i], oldSub) == &before[i]) {
-        i += oldLen;
-        char next = before[i];
+        char next = before[i + oldLen];
 
         if (next == '\0' || strchr(allowed, next) != NULL) {
             strcpy(&after[j], newSub);
             j += newLen;
-        } else {
-            strcpy(&after[j], &before[i]);
-            j += oldLen;
-        }
-    } else {
-        after[j++] = before[i++];
-    }
+            i += oldLen;
+        } else after[j++] = before[i++];
+
+    } else after[j++] = before[i++];
 } 
 
   after[j] = '\0';
