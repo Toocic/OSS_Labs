@@ -29,7 +29,7 @@ char* replace(char* before, char* oldSub, char* newSub) {
   int beforeLen = strlen(before);
   
   char* after;
-  char* allowed = "!@#$%^&*()+-\"№;:?* ,.";
+  char* allowed = "!@#$%^&*()+-\"№;:?* ,.\n\r";
 
   if (oldLen == newLen)
     // +1 cuz '\0'
