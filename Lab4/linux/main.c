@@ -129,7 +129,7 @@ int parseArgs(int argc, char* argv[]) {
 
 void printHelp(char* argv[]) {
   printf("%s\n", argv[0]);
-  printf("A program that print information about system services \n");
+  printf("A program that print information about system services and drives \n");
   printf("Author: Polyanskiy R.D. BI-31\n\n");
   printf("Usage: %s [PARAMS]\n\n", argv[0]);
   printf("Params: \n");
